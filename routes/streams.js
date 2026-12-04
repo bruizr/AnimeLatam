@@ -12,7 +12,6 @@ const henaojaraAPI = require('./henaojara.js')
 // const animejaraAPI = require('./animejara.js')
 // const jkanimeAPI = require('./jkanime.js')
 const latanimeAPI = require('./latanime.js')
-const apotoxinAPI = require('./apotoxin.js')
 const fuzzysort = require('fuzzysort')
 
 /**

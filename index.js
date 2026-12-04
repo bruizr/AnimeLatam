@@ -19,7 +19,6 @@ app.use(express.static(path.join(__dirname, 'public')))
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-const fsPromises = require("fs/promises")
 //Read once at startup: deploys upload files one by one, so reading package.json on every request could catch it
 //half-written (JSON.parse failed, and the host's proxy kept serving that 500)
 const PACKAGE_JSON = require('./package.json')
@@ -33,17 +32,9 @@ function ReadManifest() {
       "logo": "https://raw.githubusercontent.com/bruizr/AnimeLatam/main/views/AnimeLatam.svg",
       "background": "https://images6.alphacoders.com/113/1135890.jpg",
       "description": packageJSON.description,
-      "catalogs": [
-        { id: "animeav1", type: "anime", name: "AnimeAV1", extra: [{ name: "search", isRequired: true }, { name: "skip", isRequired: false }] },
-        { id: "henaojara", type: "anime", name: "Henaojara", extra: [{ name: "search", isRequired: true }, { name: "skip", isRequired: false }] },
-        { id: "latanime", type: "anime", name: "Latanime", extra: [{ name: "search", isRequired: true }, { name: "skip", isRequired: false }] },
-        { id: "animeav1|onair", type: "anime", name: "AnimeAV1 · En emisión" },
-        { id: "henaojara|onair", type: "anime", name: "Henaojara · En emisión" },
-        { id: "latanime|onair", type: "anime", name: "Latanime · En emisión" }
-      ],
+      "catalogs": [],
       "resources": [
         "stream",
-        "catalog",
         { name: "meta", types: ["movie", "series", "anime", "other"], idPrefixes: ["animeav1:", "henaojara:", "latanime:", "anilist:", "mal:", "anidb:"] }
       ],
       "types": [
@@ -116,9 +107,6 @@ app.use(streams);
 const meta = require("./routes/meta");
 app.use(meta);
 
-const catalog = require("./routes/catalog");
-app.use(catalog);
-
 
 function startLocalServer() {
   const port = process.env.PORT || 3000
@@ -133,24 +121,6 @@ function startLocalServer() {
     const url = `http://127.0.0.1:${process.env.PORT || 3000}/manifest.json`
     console.log('Open the following for a developement web Stremio session:', `https://staging.strem.io#?addonOpen=${encodeURIComponent(url)}`)
   }
-  const animeAV1API = require('./routes/animeav1.js')
-  const henaojaraAPI = require('./routes/henaojara.js')
-  const latanimeAPI = require('./routes/latanime.js')
-  const imports = [animeAV1API, henaojaraAPI, latanimeAPI]
-  const REFRESH = 6 * 3600000 //newly airing shows appear within hours
-  //When the code is newer than a saved list (a deploy), that list was built by the old code: refresh it right away
-  const codeTime = Promise.all(["routes", "lib"].map((dir) => fsPromises.readdir(dir).then((files) =>
-    Promise.all(files.map((f) => fsPromises.stat(`${dir}/${f}`).then((st) => st.mtimeMs)))))).then((times) => Math.max(...times.flat()))
-  imports.forEach((api) => {
-    //After a plain restart, wait until the saved list is due instead of refreshing every source at once (hundreds
-    //of requests on each restart)
-    Promise.all([fsPromises.stat(api.AiringCacheFile), codeTime]).then(([file, code]) =>
-      (file.mtimeMs < code) ? 0 : Math.max(0, REFRESH - (Date.now() - file.mtimeMs))).catch(() => 0).then((wait) => {
-      setTimeout(() => {
-        api.UpdateAiringAnimeFile().then(() => setInterval(api.UpdateAiringAnimeFile.bind(api), REFRESH))
-      }, wait)
-    })
-  })
   })
 }
 
