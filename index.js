@@ -120,6 +120,7 @@ function startLocalServer() {
   } else if (process.argv.includes('--webLaunch')) {
     const url = `http://127.0.0.1:${process.env.PORT || 3000}/manifest.json`
     console.log('Open the following for a developement web Stremio session:', `https://staging.strem.io#?addonOpen=${encodeURIComponent(url)}`)
+  }
   })
 }
 
